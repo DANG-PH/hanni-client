@@ -1,4 +1,4 @@
-import { API_BASE } from "./api";
+import { SERVER_API_BASE } from "./api";
 
 /**
  * Gọi API cho các trang CÔNG KHAI (`app/(site)`) render phía server.
@@ -25,17 +25,17 @@ export async function fetchPublic<T>(
   path: string,
   revalidate: number,
 ): Promise<T | null> {
-  const url = `${API_BASE}${path}`;
+  const url = `${SERVER_API_BASE}${path}`;
   try {
     return await read<T>(url, { next: { revalidate } });
   } catch (err) {
     if (err instanceof NotFoundError) return null;
-    // Thử lại ĐÚNG 1 lần, bỏ qua cache: chính Data Cache có thể đang giữ một
-    // phản hồi hỏng từ lúc API chớp tắt (đo thật trên production — 3 từ kẹt
-    // lỗi liên tục trong khi gọi thẳng API vẫn 200, và 27 từ chưa ai mở bao
-    // giờ thì bình thường). Lần 2 lỗi nữa thì để ném ra thật.
+    // Thử lại ĐÚNG 1 lần (API chớp tắt lúc restart), lần 2 lỗi nữa thì để ném ra thật. Next chỉ lưu cache phản
+    // hồi 200, nhưng lại GỘP các fetch cùng URL trong 1 lượt dựng trang (không tính `cache`) — có `signal` mới
+    // gọi thật lần nữa. KHÔNG dùng `cache: "no-store"`: ở trang ISR nó ném DYNAMIC_SERVER_USAGE thay vì gọi
+    // (30/12/2026: 225 dòng lỗi trong log pm2, không lần nào thử lại được).
     try {
-      return await read<T>(url, { cache: "no-store" });
+      return await read<T>(url, { next: { revalidate }, signal: AbortSignal.timeout(10_000) });
     } catch (retryErr) {
       if (retryErr instanceof NotFoundError) return null;
       throw retryErr;

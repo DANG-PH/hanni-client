@@ -27,7 +27,7 @@ import { ToneContour } from "@/components/pinyin/tone-contour";
 import { TonePractice } from "@/components/pinyin/tone-practice";
 import { TONE_CLASS } from "@/components/tone-pinyin";
 import { LinkButton } from "@/components/ui";
-import { API_BASE } from "@/lib/api";
+import { SERVER_API_BASE } from "@/lib/api";
 import { FINAL_GROUPS, INITIAL_GROUPS, TONES, firstSound } from "@/lib/pinyin";
 import { TONE_RULE_TEXT } from "@/lib/tone-rules";
 import type { PinyinOverview } from "@/lib/types";
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
 async function fetchOverview(): Promise<PinyinOverview | null> {
   try {
     // API → GET /pinyin/overview · server: modules/pinyin/pinyin.controller.ts → PinyinService.overview()
-    const res = await fetch(`${API_BASE}/pinyin/overview`, { next: { revalidate } });
+    const res = await fetch(`${SERVER_API_BASE}/pinyin/overview`, { next: { revalidate } });
     if (!res.ok) return null;
     return (await res.json()) as PinyinOverview;
   } catch {

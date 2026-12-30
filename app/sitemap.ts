@@ -15,7 +15,7 @@
  */
 
 import type { MetadataRoute } from "next";
-import { API_BASE } from "@/lib/api";
+import { SERVER_API_BASE } from "@/lib/api";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
@@ -38,7 +38,7 @@ interface SlugRow {
 async function dictionaryEntries(): Promise<MetadataRoute.Sitemap> {
   try {
     // API → GET /dictionary/slugs · server: modules/vocabulary/vocabulary.controller.ts → WordsService.publicSlugs()
-    const res = await fetch(`${API_BASE}/dictionary/slugs`, {
+    const res = await fetch(`${SERVER_API_BASE}/dictionary/slugs`, {
       next: { revalidate },
     });
     if (!res.ok) return [];
@@ -64,7 +64,7 @@ interface GrammarRow {
 async function grammarEntries(): Promise<MetadataRoute.Sitemap> {
   try {
     // API → GET /grammar · server: modules/grammar/grammar.controller.ts → GrammarService.list()
-    const res = await fetch(`${API_BASE}/grammar`, { next: { revalidate } });
+    const res = await fetch(`${SERVER_API_BASE}/grammar`, { next: { revalidate } });
     if (!res.ok) return [];
     const rows = (await res.json()) as GrammarRow[];
     return rows
@@ -84,7 +84,7 @@ async function grammarEntries(): Promise<MetadataRoute.Sitemap> {
 async function mockExamEntries(): Promise<MetadataRoute.Sitemap> {
   try {
     // API → GET /mock-exams · server: modules/mock-exams/mock-exams.controller.ts → MockExamsService.list()
-    const res = await fetch(`${API_BASE}/mock-exams`, { next: { revalidate } });
+    const res = await fetch(`${SERVER_API_BASE}/mock-exams`, { next: { revalidate } });
     if (!res.ok) return [];
     const rows = (await res.json()) as { slug: string }[];
     return rows.map((e) => ({
@@ -102,7 +102,7 @@ async function mockExamEntries(): Promise<MetadataRoute.Sitemap> {
 async function practiceEntries(): Promise<MetadataRoute.Sitemap> {
   try {
     // API → GET /mock-exams/practice · server: modules/mock-exams/mock-exams.controller.ts → MockExamsService.practiceList()
-    const res = await fetch(`${API_BASE}/mock-exams/practice`, { next: { revalidate } });
+    const res = await fetch(`${SERVER_API_BASE}/mock-exams/practice`, { next: { revalidate } });
     if (!res.ok) return [];
     const rows = (await res.json()) as { slug: string }[];
     return rows.map((e) => ({

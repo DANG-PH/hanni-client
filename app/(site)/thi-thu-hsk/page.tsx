@@ -29,7 +29,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { MockExamInsights, MockExamList, MockExamProgress } from "@/components/mock-exam/exam-list";
 import { ExamStructure } from "@/components/mock-exam/exam-structure";
-import { API_BASE } from "@/lib/api";
+import { SERVER_API_BASE } from "@/lib/api";
 import type { MockExamMeta, MockPracticeSetMeta } from "@/lib/types";
 
 export const revalidate = 3600;
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
 async function fetchExams(): Promise<MockExamMeta[]> {
   try {
     // API → GET /mock-exams · server: modules/mock-exams/mock-exams.controller.ts → MockExamsService.list()
-    const res = await fetch(`${API_BASE}/mock-exams`, { next: { revalidate } });
+    const res = await fetch(`${SERVER_API_BASE}/mock-exams`, { next: { revalidate } });
     if (!res.ok) return [];
     return (await res.json()) as MockExamMeta[];
   } catch {
@@ -57,7 +57,7 @@ async function fetchExams(): Promise<MockExamMeta[]> {
 async function fetchPracticeSets(): Promise<MockPracticeSetMeta[]> {
   try {
     // API → GET /mock-exams/practice · server: modules/mock-exams/mock-exams.controller.ts → MockExamsService.practiceList()
-    const res = await fetch(`${API_BASE}/mock-exams/practice`, { next: { revalidate } });
+    const res = await fetch(`${SERVER_API_BASE}/mock-exams/practice`, { next: { revalidate } });
     if (!res.ok) return [];
     return (await res.json()) as MockPracticeSetMeta[];
   } catch {

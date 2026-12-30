@@ -14,7 +14,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icon";
 import { LinkButton } from "@/components/ui";
-import { API_BASE } from "@/lib/api";
+import { SERVER_API_BASE } from "@/lib/api";
 
 export const metadata: Metadata = {
   title: "Giới thiệu Hanni — học tiếng Trung bằng âm Hán Việt",
@@ -27,7 +27,7 @@ export const revalidate = 86400;
 async function wordStats() {
   try {
     // API → GET /words/stats · server: modules/vocabulary/vocabulary.controller.ts → WordsService.stats()
-    const r = await fetch(`${API_BASE}/words/stats`, { next: { revalidate } });
+    const r = await fetch(`${SERVER_API_BASE}/words/stats`, { next: { revalidate } });
     return r.ok ? ((await r.json()) as { total: number; withHanViet: number }) : null;
   } catch {
     return null;

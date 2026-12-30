@@ -49,7 +49,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { PracticeRunner } from "@/components/mock-exam/practice-runner";
-import { API_BASE } from "@/lib/api";
+import { SERVER_API_BASE } from "@/lib/api";
 import { SECTION_SHORT, SECTION_VI, partInfo } from "@/lib/mock-exam";
 import { fetchPublic } from "@/lib/public-fetch";
 import type { MockPracticeSet, MockPracticeSetMeta } from "@/lib/types";
@@ -71,7 +71,7 @@ function setOf(slug: string) {
 async function siblingsOf(level: number): Promise<MockPracticeSetMeta[]> {
   try {
     // API → GET /mock-exams/practice · server: modules/mock-exams/mock-exams.controller.ts → MockExamsService.practiceList()
-    const res = await fetch(`${API_BASE}/mock-exams/practice`, { next: { revalidate } });
+    const res = await fetch(`${SERVER_API_BASE}/mock-exams/practice`, { next: { revalidate } });
     if (!res.ok) return [];
     return ((await res.json()) as MockPracticeSetMeta[]).filter((s) => s.level === level);
   } catch {

@@ -26,7 +26,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { LinkButton } from "@/components/ui";
-import { API_BASE } from "@/lib/api";
+import { SERVER_API_BASE } from "@/lib/api";
 
 interface FamiliarWord {
   simplified: string;
@@ -48,7 +48,7 @@ async function fetchFamiliar(): Promise<FamiliarResult | null> {
   // try/catch: fetch THROW khi API không phản hồi, không chỉ !res.ok
   try {
     // API → GET /words/familiar · server: modules/vocabulary/vocabulary.controller.ts → WordsService.familiarWords()
-    const res = await fetch(`${API_BASE}/words/familiar`, {
+    const res = await fetch(`${SERVER_API_BASE}/words/familiar`, {
       next: { revalidate },
     });
     if (!res.ok) return null;

@@ -19,7 +19,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/icon";
 import { PartnerLeadForm } from "@/components/partners/partner-lead-form";
 import { LinkButton } from "@/components/ui";
-import { API_BASE } from "@/lib/api";
+import { SERVER_API_BASE } from "@/lib/api";
 
 export const metadata: Metadata = {
   title: "Lớp học tiếng Trung miễn phí cho giáo viên, trung tâm — Hanni",
@@ -33,7 +33,7 @@ export const revalidate = 86400;
 async function stats() {
   const get = async <T,>(path: string): Promise<T | null> => {
     try {
-      const r = await fetch(`${API_BASE}${path}`, { next: { revalidate } });
+      const r = await fetch(`${SERVER_API_BASE}${path}`, { next: { revalidate } });
       return r.ok ? ((await r.json()) as T) : null;
     } catch {
       return null;

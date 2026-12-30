@@ -5,6 +5,12 @@
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
+/** Dùng cho `fetch` chạy TRÊN SERVER Next (trang công khai, sitemap) — KHÔNG dùng cho đường dẫn gửi xuống trình
+ * duyệt. Trên VPS, `API_INTERNAL_URL` (deploy/ecosystem.config.cjs) trỏ thẳng API trong máy: đi qua tên miền
+ * công khai thì mọi lượt dựng trang cùng 1 IP (của VPS), chung 1 hạn mức gọi API — bot bò từ điển nhanh là API trả
+ * 429, trang trả 500 (đo 30/12/2026: 48 trang). Lúc build trên GitHub và ở trình duyệt không có biến này → API_BASE. */
+export const SERVER_API_BASE = process.env.API_INTERNAL_URL ?? API_BASE;
+
 export class ApiError extends Error {
   status: number;
   body: unknown;

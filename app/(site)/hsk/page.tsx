@@ -26,7 +26,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { LinkButton } from "@/components/ui";
-import { API_BASE } from "@/lib/api";
+import { SERVER_API_BASE } from "@/lib/api";
 import type { HskLevel } from "@/lib/types";
 
 export const revalidate = 86400;
@@ -42,7 +42,7 @@ async function fetchLevels(): Promise<HskLevel[]> {
   // try/catch: fetch THROW khi API không phản hồi, không chỉ !res.ok
   try {
     // API → GET /levels · server: modules/vocabulary/vocabulary.controller.ts → HskLevelsService.list()
-    const res = await fetch(`${API_BASE}/levels`, { next: { revalidate } });
+    const res = await fetch(`${SERVER_API_BASE}/levels`, { next: { revalidate } });
     if (!res.ok) return [];
     return (await res.json()) as HskLevel[];
   } catch {

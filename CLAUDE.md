@@ -387,6 +387,10 @@ npm run dev                    # cần hanni-server chạy ở cổng 8000
 - Nginx chung (repo `dragonboy-nginx-service`, khối "HANNI – TRANG WEB") chuyển `hanni.dangpham.id.vn` → 127.0.0.1:3000;
   cert riêng ở `/etc/letsencrypt/hanni-web` (webroot), cron `/etc/cron.d/hanni-web-cert-renew` tự gia hạn, chỉ reload Nginx.
 - Kiểm bản đang chạy: `curl -sI https://hanni.dangpham.id.vn | grep x-hanni-commit`.
+- Trang công khai dựng trên server gọi API qua `SERVER_API_BASE` (`lib/api.ts`) = `API_INTERNAL_URL` (khai ở
+  `deploy/ecosystem.config.cjs`, `http://127.0.0.1:8000/api`), không vòng qua tên miền: đi đường công khai thì mọi lượt dựng
+  trang chung 1 IP của VPS, chung 1 hạn mức gọi API — 30/12/2026 bot bò từ điển ăn 429, 48 trang trả 500. Đường dẫn gửi xuống
+  trình duyệt (audio, link) vẫn dùng `API_BASE`.
 
 ## Trạng thái hiện tại
 

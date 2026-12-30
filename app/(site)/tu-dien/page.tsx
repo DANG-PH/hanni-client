@@ -53,7 +53,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { Mascot } from "@/components/mascot";
 import { LinkButton } from "@/components/ui";
 import { WordOfTheDayCard } from "@/components/word-of-the-day";
-import { API_BASE } from "@/lib/api";
+import { SERVER_API_BASE } from "@/lib/api";
 import { dictHref, type DictTab } from "@/lib/dictionary";
 import { HSK_LEVELS, hskLabel, POS_VI } from "@/lib/pos";
 import { fetchPublic } from "@/lib/public-fetch";
@@ -88,7 +88,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 /** Trang dựng lúc build cũng gọi hàm này → lỗi API phải nuốt (không làm sập build), trả null. */
 async function getJson<T>(path: string): Promise<T | null> {
   try {
-    const r = await fetch(`${API_BASE}${path}`, { next: { revalidate } });
+    const r = await fetch(`${SERVER_API_BASE}${path}`, { next: { revalidate } });
     return r.ok ? ((await r.json()) as T) : null;
   } catch {
     return null;
