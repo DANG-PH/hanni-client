@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  /** Chạy trên VPS bằng pm2 (từ 30/12/2026, thay Vercel): `next build` gom server + đúng các gói cần
+   * vào `.next/standalone`, VPS chỉ cần `node server.js`, không phải `npm install` (VPS dùng chung, từng
+   * hết RAM khi cài gói). Xem `.github/workflows/deploy.yml`. */
+  output: "standalone",
+
   /** `/vocabulary` đã gộp vào `/tu-dien` (2 trang trước đó hiển thị cùng dữ
    * liệu). Khai ở đây thay vì dùng `redirect()` trong page component: page
    * nằm trong nhóm `(app)` nên request trực tiếp trả 200 kèm HTML app-shell
@@ -38,16 +43,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        /** Mã commit đang chạy thật trên Vercel, để verify được "bản vừa
+        /** Mã commit đang chạy thật trên production, để verify được "bản vừa
          * push đã lên chưa" chỉ bằng `curl -I`. Trước đó không có cách nào
          * biết, phải đoán qua hành vi trang — mất thời gian mỗi lần sửa lỗi
-         * chỉ tái hiện trên production. Vercel tự đặt VERCEL_GIT_COMMIT_SHA
-         * lúc build; chạy local thì là "dev". */
+         * chỉ tái hiện trên production. Workflow deploy đặt GIT_COMMIT_SHA lúc
+         * build (Vercel cũ đặt VERCEL_GIT_COMMIT_SHA); chạy local thì là "dev". */
         source: "/:path*",
         headers: [
           {
             key: "x-hanni-commit",
-            value: (process.env.VERCEL_GIT_COMMIT_SHA ?? "dev").slice(0, 7),
+            value: (process.env.GIT_COMMIT_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA ?? "dev").slice(0, 7),
           },
         ],
       },

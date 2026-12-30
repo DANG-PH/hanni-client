@@ -102,11 +102,11 @@ dạng CŨ — `data.videos.length` ném TypeError. `generateMetadata` chỉ đ�
 chạy, vì thế trang có tiêu đề đúng mà thân trang rỗng, rất khó nhận ra.
 - **Quy tắc**: mọi mảng trong payload trang công khai khai báo TUỲ CHỌN + đọc qua `?? []`. Sau
   mỗi lần API thêm field, client phải sống được với cả 2 hình dạng trong đúng `revalidate` giờ.
-- **Cách chẩn đoán đã hiệu quả** (lặp lại nếu gặp lỗi chỉ tái hiện trên Vercel): dựng 1 route
+- **Cách chẩn đoán đã hiệu quả** (lặp lại nếu gặp lỗi chỉ tái hiện trên production): dựng 1 route
   API tạm gọi CÙNG url 2 lần — một lần `next: {revalidate}`, một lần `cache: "no-store"` — rồi
   so ĐỘ DÀI body. Lệch đúng bằng phần field mới là lộ ngay. **Thư mục bắt đầu bằng `_` là
   private, Next KHÔNG định tuyến** — đặt tên `app/api/_diag/` thì route 404 mà không báo gì.
-- Header `x-hanni-commit` (`next.config.ts`, `VERCEL_GIT_COMMIT_SHA`) cho biết commit nào đang
+- Header `x-hanni-commit` (`next.config.ts`, `GIT_COMMIT_SHA` do workflow deploy đặt) cho biết commit nào đang
   chạy thật — trước đó phải đoán "bản vừa push đã lên chưa" qua hành vi trang.
 - `lib/public-fetch.ts` — chỉ **404 của API** mới là "không có mục này" (trả `null` →
   `notFound()`), lỗi khác thử lại 1 lần với `no-store` rồi mới ném. Trang prerender lúc build
@@ -374,6 +374,18 @@ cp .env.example .env.local     # NEXT_PUBLIC_API_URL trỏ tới hanni-server
 npm install
 npm run dev                    # cần hanni-server chạy ở cổng 8000
 ```
+
+## Deploy (từ 30/12/2026: VPS, không còn Vercel)
+
+- Push `main` → `.github/workflows/deploy.yml`: build trên runner GitHub (`output: "standalone"` trong `next.config.ts`),
+  chép `release.tgz` sang VPS, giải nén vào `/root/hanni-client/app`, `pm2 startOrRestart` app `hanni-client`
+  (`deploy/ecosystem.config.cjs`, 127.0.0.1:3000), kiểm tra trang chủ, lỗi thì quay về `app.old`. KHÔNG build trên VPS.
+- Secrets của repo: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (+ `VPS_PORT` tuỳ chọn). Thiếu secret thì chỉ build, bỏ qua deploy.
+- Biến `NEXT_PUBLIC_*` khai thẳng trong workflow (nhúng vào JS gửi xuống trình duyệt, không phải bí mật). Mã Search
+  Console: biến repo `GOOGLE_SITE_VERIFICATION` (Settings → Variables).
+- Nginx chung (repo `dragonboy-nginx-service`, khối "HANNI – TRANG WEB") chuyển `hanni.dangpham.id.vn` → 127.0.0.1:3000;
+  cert riêng ở `/etc/letsencrypt/hanni-web` (webroot), cron `/etc/cron.d/hanni-web-cert-renew` tự gia hạn, chỉ reload Nginx.
+- Kiểm bản đang chạy: `curl -sI https://hanni.dangpham.id.vn | grep x-hanni-commit`.
 
 ## Trạng thái hiện tại
 
@@ -963,7 +975,7 @@ các mục cũ bên dưới là LỊCH SỬ — trang đó đã gộp vào `/lea
   mới, công cụ tìm kiếm chưa thấy trang nào của site. `scripts/indexnow.mjs` báo URL qua IndexNow
   (Bing — nguồn của ChatGPT Search/DuckDuckGo —, Yandex…; khoá = `public/<KEY>.txt`) — chạy lại
   sau mỗi lần ra trang công khai mới. **Google không hỗ trợ IndexNow**: cần chủ domain xác minh
-  Search Console (cách "Thẻ HTML" → đặt biến `GOOGLE_SITE_VERIFICATION` trên Vercel, `app/layout.tsx`
+  Search Console (cách "Thẻ HTML" → đặt biến repo `GOOGLE_SITE_VERIFICATION` trên GitHub, `app/layout.tsx`
   tự gắn meta) rồi nộp `/sitemap.xml`.
 - **Xem trước khi chia sẻ link (Open Graph)**: `app/layout.tsx` chỉ khai ảnh chung, KHÔNG khai
   `openGraph.title/description` — Next tự lấy `title`/`description` của từng trang (`inheritFromMetadata`).

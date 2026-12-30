@@ -1,0 +1,149 @@
+name: CI/CD — hanni-client
+
+# Web chạy trên VPS bằng pm2 (thay Vercel từ 30/12/2026): build trên runner GitHub, chép bản đã build sang VPS,
+# KHÔNG build và không `npm install` trên VPS (VPS dùng chung nhiều dịch vụ, từng hết RAM khi build).
+# Nginx chung (repo dragonboy-nginx-service) chuyển https://hanni.dangpham.id.vn → 127.0.0.1:3000.
+#
+# Secrets cần đặt ở Settings → Secrets and variables → Actions của repo này:
+#   VPS_HOST     IP của VPS
+#   VPS_USER     tài khoản SSH (root)
+#   VPS_SSH_KEY  khoá riêng SSH dùng cho deploy (cả nội dung tệp, gồm dòng BEGIN/END)
+#   VPS_PORT     (không bắt buộc) cổng SSH, mặc định 22
+# Chưa đặt secret thì workflow vẫn build để kiểm lỗi, bỏ qua bước deploy.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Các giá trị NEXT_PUBLIC_* được nhúng vào JavaScript gửi xuống trình duyệt, ai cũng đọc được: không phải bí mật.
+  NEXT_PUBLIC_API_URL: https://hanni-api.dangpham.id.vn/api
+  NEXT_PUBLIC_SITE_URL: https://hanni.dangpham.id.vn
+  NEXT_PUBLIC_APP_NAME: "Hanni"
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID: "977963570920-fkt8ilsj3gv735338naocmjahohtfqjd.apps.googleusercontent.com"
+  # Mã xác minh Google Search Console (thẻ meta), đặt ở Settings → Variables nếu dùng.
+  GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+  NEXT_TELEMETRY_DISABLED: "1"
+  APP_DIR: /root/hanni-client
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: next build
+        run: npx next build
+        env:
+          GIT_COMMIT_SHA: ${{ github.sha }}
+
+      # output: "standalone" (next.config.ts) gom server và đúng các gói cần vào .next/standalone;
+      # tệp tĩnh và public phải chép thêm vào cạnh server.js.
+      - name: Gom bản chạy
+        run: |
+          mkdir release
+          cp -a .next/standalone/. release/
+          cp -a .next/static release/.next/static
+          cp -a public release/public
+          cp deploy/ecosystem.config.cjs release/
+          tar -czf release.tgz -C release .
+          du -h release.tgz
+
+      - name: Lưu bản build cho job deploy
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release.tgz
+          retention-days: 3
+
+  deploy:
+    name: Deploy lên VPS
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      HAS_SSH_KEY: ${{ secrets.VPS_SSH_KEY != '' }}
+    steps:
+      - name: Chưa có secret thì bỏ qua
+        if: env.HAS_SSH_KEY != 'true'
+        run: echo "::warning::Chưa đặt secret VPS_SSH_KEY (xem đầu tệp workflow), bỏ qua deploy."
+
+      - uses: actions/download-artifact@v4
+        if: env.HAS_SSH_KEY == 'true'
+        with:
+          name: release
+
+      - name: Chép bản build sang VPS (thư mục tạm)
+        if: env.HAS_SSH_KEY == 'true'
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          source: release.tgz
+          target: ${{ env.APP_DIR }}/.deploy-tmp
+          rm: true
+
+      - name: Thay bản chạy, khởi động lại, kiểm tra (lỗi thì quay về bản trước)
+        if: env.HAS_SSH_KEY == 'true'
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: APP_DIR
+          script: |
+            set -euo pipefail
+            # Phiên SSH không tương tác không nạp nvm từ ~/.bashrc: nạp tay để thấy node/pm2.
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            cd "$APP_DIR"
+            rm -rf .new && mkdir .new
+            tar -xzf .deploy-tmp/release.tgz -C .new
+            rm -rf .deploy-tmp
+            test -f .new/server.js
+            # Giữ 1 bản trước (app.old) để quay lại nhanh.
+            rm -rf app.old
+            if [ -d app ]; then mv app app.old; fi
+            mv .new app
+            cp app/ecosystem.config.cjs ecosystem.config.cjs
+            # Chỉ đụng tới app của mình: VPS còn app của dự án khác trong pm2.
+            if pm2 describe hanni-client > /dev/null 2>&1; then
+              pm2 startOrRestart ecosystem.config.cjs --update-env
+            else
+              pm2 start ecosystem.config.cjs
+              pm2 save
+            fi
+            ok=0
+            for i in $(seq 1 30); do
+              if curl -fsS -o /dev/null http://127.0.0.1:3000/; then ok=1; break; fi
+              sleep 2
+            done
+            if [ "$ok" != 1 ]; then
+              echo "Web không lên sau 60 giây, quay về bản trước"
+              if [ -d app.old ]; then
+                rm -rf app
+                mv app.old app
+                pm2 startOrRestart ecosystem.config.cjs --update-env
+              fi
+              exit 1
+            fi
+            curl -sI http://127.0.0.1:3000/ | grep -i x-hanni-commit
