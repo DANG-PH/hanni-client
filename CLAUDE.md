@@ -380,7 +380,8 @@ npm run dev                    # cần hanni-server chạy ở cổng 8000
 - Push `main` → `.github/workflows/deploy.yml`: build trên runner GitHub (`output: "standalone"` trong `next.config.ts`),
   chép `release.tgz` sang VPS, giải nén vào `/root/hanni-client/app`, `pm2 startOrRestart` app `hanni-client`
   (`deploy/ecosystem.config.cjs`, 127.0.0.1:3000), kiểm tra trang chủ, lỗi thì quay về `app.old`. KHÔNG build trên VPS.
-- Secrets của repo: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (+ `VPS_PORT` tuỳ chọn). Thiếu secret thì chỉ build, bỏ qua deploy.
+- Secrets của repo: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (+ `VPS_PORT` tuỳ chọn) — đã đặt 31/12/2026, khoá là `~/.ssh/id_ed25519_cicd`
+  trên máy dev (khoá CI/CD dùng chung, VPS đã tin sẵn). Thiếu secret thì chỉ build, bỏ qua deploy.
 - Biến `NEXT_PUBLIC_*` khai thẳng trong workflow (nhúng vào JS gửi xuống trình duyệt, không phải bí mật). Mã Search
   Console: biến repo `GOOGLE_SITE_VERIFICATION` (Settings → Variables).
 - Nginx chung (repo `dragonboy-nginx-service`, khối "HANNI – TRANG WEB") chuyển `hanni.dangpham.id.vn` → 127.0.0.1:3000;
@@ -389,7 +390,7 @@ npm run dev                    # cần hanni-server chạy ở cổng 8000
 
 ## Trạng thái hiện tại
 
-### Xoá tài khoản trên web cho CH Play (2026-11-14 — nhánh `xoa-tai-khoan`, user: "sau này up bản mobile lên CH Play")
+### Xoá tài khoản trên web cho CH Play (2026-11-14 — đã gộp `main`, user: "sau này up bản mobile lên CH Play")
 Google Play bắt app có tạo tài khoản phải có trang web nhận yêu cầu xoá tài khoản mà KHÔNG cần mở app (đường dẫn khai ở mục Data safety).
 `/chinh-sach-bao-mat` thêm mục `#xoa-tai-khoan`: 2 cách xoá (đăng nhập → `/account` xoá ngay; không đăng nhập được → form
 `components/legal/account-deletion-form.tsx` gửi `POST /reports` loại `account-deletion`, admin xoá tay trong 7 ngày — xem
